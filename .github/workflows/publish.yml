@@ -1,0 +1,38 @@
+﻿name: Test and publish student images
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  packages: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure lab
+        run: |
+          echo "GHCR_OWNER=${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_ENV"
+          echo "IMAGE_TAG=$GITHUB_SHA" >> "$GITHUB_ENV"
+          echo "DB_PASSWORD=$(openssl rand -hex 20)" > .env
+      - name: Build and test through Nginx
+        run: |
+          docker compose build
+          docker compose pull database
+          docker compose up -d --no-build --pull never
+          curl -fsS --retry 30 --retry-all-errors --retry-delay 2 http://localhost:3000/api/students
+          curl -fsS http://localhost:3000/app.js -o /dev/null
+          curl -fsS -H 'Content-Type: application/json' -d '{"name":"Asha","department":"CSE"}' http://localhost:3000/api/students
+          curl -fsS http://localhost:3000/api/students | grep -q Asha
+      - name: Publish both images
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker compose push backend frontend
+          for name in student-api student-web; do
+            image="ghcr.io/$GHCR_OWNER/$name"
+            docker tag "$image:$IMAGE_TAG" "$image:v1"
+            docker push "$image:v1"
+          done

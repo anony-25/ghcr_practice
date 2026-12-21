@@ -1,0 +1,36 @@
+name: student-lab
+services:
+  database:
+    image: mysql:8.4
+    environment:
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+      MYSQL_DATABASE: studentdb
+      MYSQL_USER: student
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Create .env first}
+    volumes:
+      - records:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=$$MYSQL_PASSWORD mysql -h 127.0.0.1 -u student studentdb -e 'SELECT 1'"]
+      interval: 3s
+      timeout: 5s
+      retries: 40
+  backend:
+    restart: on-failure:3
+    build: .
+    image: ghcr.io/${GHCR_OWNER:-local}/student-api:${IMAGE_TAG:-v1}
+    environment:
+      SPRING_DATASOURCE_HIKARI_INITIALIZATION_FAIL_TIMEOUT: "60000"
+      SPRING_DATASOURCE_URL: jdbc:mysql://database:3306/studentdb?allowPublicKeyRetrieval=true&sslMode=DISABLED
+      SPRING_DATASOURCE_USERNAME: student
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}
+    depends_on:
+      database:
+        condition: service_healthy
+    ports: ["127.0.0.1:8080:8080"]
+  frontend:
+    build: ./frontend
+    image: ghcr.io/${GHCR_OWNER:-local}/student-web:${IMAGE_TAG:-v1}
+    ports: ["127.0.0.1:3000:80"]
+    depends_on: [backend]
+volumes:
+  records:

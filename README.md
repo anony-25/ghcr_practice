@@ -1,3 +1,5 @@
+Start here: [Manual GHCR lab](./PRACTICE.md). This checkout already has an origin and initial commit.
+
 # Student directory | GHCR practice lab
 
 Use PowerShell from this folder. Docker Desktop (Linux containers) and Git are enough.
@@ -38,7 +40,7 @@ Repository: https://github.com/anony-25/ghcr_practice. The anonymous Git URL exe
     git push -u origin main
 
 Check that .env is ignored and absent from the staged list before committing.
-In GitHub Actions, open Test and publish student images. It builds both images, tests a write and read through Nginx, then publishes commit SHA and rolling v1 tags using GITHUB_TOKEN. Check your GitHub profile under Packages. If a package already exists, grant this repository Actions write access in its package settings.
+Publishing is manual. In GitHub Actions, open Test and publish student images and select Run workflow only when you want an automated release. It builds both images, tests a write and read through Nginx, then publishes commit SHA and rolling v1 tags using GITHUB_TOKEN. Check your GitHub profile under Packages. If a package already exists, grant this repository Actions write access in its package settings.
 
 ## 3. Compare direct Git build and clone (slides 6-13)
 
